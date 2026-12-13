@@ -26,22 +26,19 @@ flags the section for a human. It runs as a **CLI** and as a **GitHub Action**, 
 
 ## Install
 
-docsync is not on PyPI yet, so install it straight from the repository. Python 3.11+ is required.
-The only hard dependency is `httpx`; there are no vendor SDKs.
+Python 3.11+ is required. The only hard dependency is `httpx`; there are no vendor SDKs.
+The package is published on PyPI as **`docsync-ai`**; the command it installs is `docsync`.
 
 ```bash
-# as a global command (recommended)
-uv tool install "git+https://github.com/OWNER/docsync"
-#   or: pipx install "git+https://github.com/OWNER/docsync"
+uv tool install docsync-ai        # as a global command (recommended)
+#   or: pipx install docsync-ai
+#   or: pip install docsync-ai
 
-# while the repo is private, use SSH (needs your GitHub SSH key)
-uv tool install "git+ssh://git@github.com/OWNER/docsync.git"
-
-# or from a local clone
-git clone https://github.com/OWNER/docsync && cd docsync && pip install .
+# latest development version
+uv tool install "git+https://github.com/rk-vashista/docsync"
 ```
 
-Add the `embeddings` extra (`pip install ".[embeddings]"`) only if you plan to use API embeddings.
+Add the `embeddings` extra (`pip install "docsync-ai[embeddings]"`) only if you plan to use API embeddings.
 Check it worked with `docsync --version` and `docsync providers`.
 
 ## Using it
@@ -67,7 +64,7 @@ Add `--no-llm` to try it without any API key (it lists suspect sections but cann
 2. **Let Actions open pull requests.** *Settings → Actions → General → Workflow permissions*: choose
    *Read and write permissions* and tick *Allow GitHub Actions to create and approve pull requests*.
 3. **Add the workflow.** Create `.github/workflows/docsync.yml` (or run
-   `docsync init --action OWNER/docsync@main` to write it):
+   `docsync init --action rk-vashista/docsync@main` to write it):
 
    ```yaml
    name: Docs check
@@ -85,7 +82,7 @@ Add `--no-llm` to try it without any API key (it lists suspect sections but cann
            with:
              fetch-depth: 0
              ref: ${{ github.event.pull_request.head.sha }}
-         - uses: OWNER/docsync@main        # use @v1 once a release is tagged
+         - uses: rk-vashista/docsync@main        # pin a tag once you want a fixed version
            with:
              provider: openrouter
              model: anthropic/claude-haiku-5.5
@@ -183,13 +180,13 @@ jobs:
         with:
           fetch-depth: 0                                   # needed to diff against the base
           ref: ${{ github.event.pull_request.head.sha }}   # docs fixes apply cleanly to the PR head
-      - uses: OWNER/docsync@v1
+      - uses: rk-vashista/docsync@main
         with:
           provider: anthropic              # or openai, openrouter, ollama, custom, ...
           llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-Replace `OWNER/docsync` with the repository that holds docsync. More examples are in
+Replace `rk-vashista/docsync` with the repository that holds docsync. More examples are in
 [`examples/`](examples).
 
 **What happens on each PR**

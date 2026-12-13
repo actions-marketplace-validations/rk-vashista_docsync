@@ -77,7 +77,7 @@ def test_index_and_links(project, capsys):
 def test_init_writes_files_once(tmp_path, capsys):
     assert run("init", "--root", str(tmp_path)) == 0
     assert (tmp_path / ".docsync.toml").is_file()
-    assert "uses: OWNER/docsync@v1" in (tmp_path / ".github/workflows/docsync.yml").read_text()
+    assert "uses: rk-vashista/docsync@main" in (tmp_path / ".github/workflows/docsync.yml").read_text()
     run("init", "--root", str(tmp_path), "--force", "--action", "me/docsync@v1")
     assert "uses: me/docsync@v1" in (tmp_path / ".github/workflows/docsync.yml").read_text()
     capsys.readouterr()

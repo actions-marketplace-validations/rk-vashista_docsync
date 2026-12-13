@@ -275,8 +275,8 @@ def build_parser() -> argparse.ArgumentParser:
     n = sub.add_parser("init", help="write a starter .docsync.toml and GitHub workflow")
     common(n)
     n.add_argument("--force", action="store_true")
-    n.add_argument("--action", default="OWNER/docsync@v1",
-                   help="the `uses:` reference of the published Action (default: OWNER/docsync@v1)")
+    n.add_argument("--action", default="rk-vashista/docsync@main",
+                   help="the `uses:` reference of the published Action (default: rk-vashista/docsync@main)")
     n.set_defaults(fn=cmd_init)
 
     pr = sub.add_parser("providers", help="list supported LLM providers and which are configured")
