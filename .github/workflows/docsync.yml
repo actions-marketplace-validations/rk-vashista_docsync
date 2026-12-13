@@ -1,0 +1,23 @@
+# docsync checking its own docs. Requires an ANTHROPIC_API_KEY repository secret.
+name: Docs check
+on:
+  pull_request:
+    paths: ["src/**"]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  docsync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: ./
+        with:
+          provider: anthropic
+          llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          dry-run: "true"

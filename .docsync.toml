@@ -1,0 +1,8 @@
+# docsync run on its own repository.
+[docsync]
+docs = ["README.md"]
+code = ["src/**/*.py"]
+exclude = ["src/docsync/eval_data/**"]
+
+[docsync.embeddings]
+provider = "lexical"
