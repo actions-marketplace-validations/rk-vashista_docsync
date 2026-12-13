@@ -82,7 +82,7 @@ Add `--no-llm` to try it without any API key (it lists suspect sections but cann
            with:
              fetch-depth: 0
              ref: ${{ github.event.pull_request.head.sha }}
-         - uses: rk-vashista/docsync@main        # pin a tag once you want a fixed version
+         - uses: rk-vashista/docsync@main        # or pin a release, e.g. @v0.1.1
            with:
              provider: openrouter
              model: anthropic/claude-haiku-5.5
@@ -97,11 +97,9 @@ Add `--no-llm` to try it without any API key (it lists suspect sections but cann
    feature branch, with the corrected docs. Review it and merge it into your branch like any
    other change; sections it was unsure about stay as drafts in the comment.
 
-**While the docsync repo is private:** the Action can only be used from your other *private* repos,
-and only after you open access in the docsync repo (*Settings → Actions → General → Access →
-Accessible from repositories owned by the user*). Reference it by branch (`@main`) until you push a
-release tag. Public repos can only use it once docsync itself is public. Details are in
-[`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+**Versions.** `@main` always tracks the latest code. For a fixed version pin a release tag such as
+`rk-vashista/docsync@v0.1.1` (see the [releases](https://github.com/rk-vashista/docsync/releases)).
+Maintainer notes are in [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
 ## CLI reference
 
