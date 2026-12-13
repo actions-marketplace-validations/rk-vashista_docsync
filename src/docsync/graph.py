@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from . import __version__
-from .embeddings import Embedder, top_k_similar
+from .embeddings import Embedder, tokens, top_k_similar
 from .models import CodeChunk, DocSection, Link
 
 SKIP_NAMES = {"__init__", "__repr__", "__str__", "main", "setup", "run"}
@@ -40,6 +41,7 @@ class Graph:
     _name_count: dict[str, int] = field(default_factory=dict, repr=False)
     _embedder: Embedder | None = field(default=None, repr=False)
     _section_vecs: dict[str, object] = field(default_factory=dict, repr=False)
+    _section_words: dict[str, set] = field(default_factory=dict, repr=False)
     _threshold: float = 0.0
     _top_k: int = 3
 
@@ -54,6 +56,9 @@ class Graph:
         for c in self.chunks.values():
             counts[c.name] += 1
         self._name_count = dict(counts)
+        self._section_words = {
+            s.id: set(tokens(" ".join(s.heading_path) + " " + s.content)) for s in self.sections.values()
+        }
 
     @classmethod
     def build(cls, chunks: list[CodeChunk], sections: list[DocSection],
@@ -104,9 +109,31 @@ class Graph:
                 hit(sid, simple, chunk.name)
         return list(found.values())
 
+    def word_links(self, chunk: CodeChunk) -> list[Link]:
+        """Prose mentions of constants/fields: `DEFAULT_TIMEOUT_CONFIG` <- "the default timeout ...".
+
+        Docs usually describe a config value in words instead of naming it. A section links when it
+        contains at least two of the identifier's words (and most of them for longer names).
+        """
+        if chunk.kind not in ("constant", "field"):
+            return []
+        words = list(dict.fromkeys(tokens(chunk.name)))
+        if len(words) < 2:
+            return []
+        need = max(2, math.ceil(0.6 * len(words)))
+        out = []
+        for sid, section_words in self._section_words.items():
+            hits = [w for w in words if w in section_words]
+            if len(hits) >= need:
+                out.append(Link(chunk.id, sid, 0.6, "words", hits))
+        return out
+
     def links_for(self, chunks: list[CodeChunk], min_name_score: float = 0.5) -> dict[str, list[Link]]:
         """Name links plus embedding links for any chunks (in the graph or not, e.g. removed ones)."""
         result = {c.id: self.name_links(c, min_name_score) for c in chunks}
+        for c in chunks:
+            linked = {l.section_id for l in result[c.id]}
+            result[c.id] += [l for l in self.word_links(c) if l.section_id not in linked]
         if self._embedder and self._section_vecs and chunks:
             ids = list(self._section_vecs)
             cand = [self._section_vecs[i] for i in ids]

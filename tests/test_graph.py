@@ -89,3 +89,15 @@ def test_top_k_dense_and_sparse():
     (idx, sim), = top_k_similar([1.0, 0.0], [[1.0, 0.0], [0.0, 1.0]], 2, 0.5)
     assert idx == 0 and abs(sim - 1.0) < 1e-6
     assert top_k_similar({1: 1.0}, [{1: 1.0}, {2: 1.0}], 2, 0.5) == [(0, 1.0)]
+
+
+def test_prose_mentions_of_constants_link_by_words():
+    chunks = parse_python("c.py", "DEFAULT_TIMEOUT_CONFIG = 5.0\nRETRY = 3\n\ndef unrelated():\n    return 1\n")
+    docs = parse_markdown("d.md", "# D\n\n## Timeouts\n\nThe default behavior is to raise after 5 seconds of "
+                          "network timeout.\n\n## Other\n\nNothing relevant, just a default value.\n")
+    g = Graph.build(chunks, docs, None, with_links=True)
+    linked = {(l.chunk_id.split("::")[1], l.section_id.split("::")[1], l.via) for l in g.links}
+    assert ("DEFAULT_TIMEOUT_CONFIG", "D > Timeouts", "words") in linked
+    # one matching word is not enough; single-word names and functions never word-link
+    assert not any(c == "DEFAULT_TIMEOUT_CONFIG" and s == "D > Other" for c, s, _ in linked)
+    assert not any(c in ("RETRY", "unrelated") and v == "words" for c, _, v in linked)
