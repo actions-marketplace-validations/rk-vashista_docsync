@@ -176,3 +176,16 @@ def test_model_text_is_flattened_before_it_enters_docs():
     f = Finding(sec, [], [], "stale", 0.9, reason="no\n\n\n\nlonger --> matches")
     out = add_todo_markers("# T\nbody", f, [], True)
     assert out.splitlines()[1] == "<!-- TODO(docsync): no longer -> matches -->" and len(out.splitlines()) == 3
+
+
+def test_clean_section_unwraps_echoed_delimiters_and_fences():
+    """Regression: Mistral echoed the prompt's <section> tags, so every rewrite failed the heading check."""
+    from docsync.repair import _clean_section
+
+    body = "## Config\n\nText with `x`.\n"
+    assert _clean_section(f"<section>\n{body}</section>") == body.strip("\n")
+    assert _clean_section(f"```markdown\n{body}```") == body.strip("\n")
+    assert _clean_section(f"```md\n<section>\n{body}</section>\n```") == body.strip("\n")
+    assert _clean_section(body) == body.strip("\n")
+    inner = "## A\n\n```python\nx = 1\n```"  # a section that merely contains a fenced block is untouched
+    assert _clean_section(inner) == inner

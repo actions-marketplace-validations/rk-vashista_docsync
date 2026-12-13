@@ -84,10 +84,26 @@ def check_candidate(old: str, new: str, heading_expected: bool, known: set[str],
 # ------------------------------------------------------------------ generation
 
 
+_WRAPPER_TAGS = ("section", "original", "proposed")
+
+
 def _clean_section(text: str) -> str:
+    """Undo common wrapping: a markdown code fence, or the prompt's own <section> delimiters
+    echoed back by weaker models."""
     text = text.strip("\n")
-    m = re.match(r"^```(?:markdown|md)?\n(.*)\n```$", text, re.S)
-    return m.group(1) if m else text
+    for _ in range(3):  # fences and tags can be nested in either order
+        m = re.match(r"^```(?:markdown|md)?\n(.*)\n```$", text, re.S)
+        if m:
+            text = m.group(1).strip("\n")
+            continue
+        for tag in _WRAPPER_TAGS:
+            m = re.match(rf"^\s*<{tag}>\s*\n?(.*?)\n?\s*</{tag}>\s*$", text, re.S)
+            if m:
+                text = m.group(1).strip("\n")
+                break
+        else:
+            break
+    return text
 
 
 def add_todo_markers(text: str, finding: Finding, todos: list[str], heading_expected: bool) -> str:
