@@ -26,6 +26,11 @@ def as_bool(v) -> bool:
     return bool(v)
 
 
+def squash(text) -> str:
+    """Make model-written free text safe to embed: one line, and no early end of an HTML comment."""
+    return " ".join(str(text).split()).replace("-->", "->")
+
+
 def as_float(v, default: float = 0.0) -> float:
     try:
         return max(0.0, min(1.0, float(v)))
@@ -155,7 +160,7 @@ def verify_section(llm: LLM | None, cfg: Config, section: DocSection,
     return Finding(
         section, changes, scores, "stale" if stale else "accurate",
         confidence=as_float(data.get("confidence"), 0.5), change_type=ctype,
-        reason=str(data.get("reason", "")).strip(),
+        reason=squash(data.get("reason", "")),
         excerpts=[str(e) for e in excerpts] if isinstance(excerpts, list) else [],
         edited_in_pr=edited,
     )

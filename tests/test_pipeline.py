@@ -162,3 +162,17 @@ def test_check_candidate_guards():
     big_old = "## T\n" + "\n".join(f"line {i}" for i in range(10))
     big_new = "## T\n" + "\n".join(f"other {i}" for i in range(10))
     assert any("only the stale parts" in p for p in check_candidate(big_old, big_new, True, set(), 0.6))
+
+
+def test_model_text_is_flattened_before_it_enters_docs():
+    """Regression (found testing on httpx): stray newlines in a model's reason created a 40-line TODO."""
+    from docsync.detect import Finding, squash
+    from docsync.models import DocSection
+    from docsync.repair import add_todo_markers
+
+    assert squash("a\n\n\n  b\tc --> d") == "a b c -> d"
+    sec = DocSection(id="x::T", path="x.md", heading_path=["T"], level=1, content="# T\nbody",
+                     start_line=1, end_line=2, refs=[], content_hash="")
+    f = Finding(sec, [], [], "stale", 0.9, reason="no\n\n\n\nlonger --> matches")
+    out = add_todo_markers("# T\nbody", f, [], True)
+    assert out.splitlines()[1] == "<!-- TODO(docsync): no longer -> matches -->" and len(out.splitlines()) == 3

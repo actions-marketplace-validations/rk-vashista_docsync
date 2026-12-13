@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import Config
-from .detect import Finding, as_bool, as_float
+from .detect import Finding, as_bool, as_float, squash
 from .doc_parser import DOTTED_RE, INLINE_CODE_RE, STOP
 from .llm import LLM, LLMError, complete_json
 from .prompts import REPAIR_SYSTEM, VALIDATE_SYSTEM, repair_prompt, validate_prompt
@@ -91,8 +91,8 @@ def _clean_section(text: str) -> str:
 
 
 def add_todo_markers(text: str, finding: Finding, todos: list[str], heading_expected: bool) -> str:
-    notes = todos or [finding.reason or "review this section against the code change"]
-    markers = [f"<!-- TODO(docsync): {n.strip()} -->" for n in notes if n.strip()]
+    notes = [squash(n) for n in (todos or [finding.reason or "review this section against the code change"])]
+    markers = [f"<!-- TODO(docsync): {n} -->" for n in notes if n]
     lines = text.splitlines()
     at = 1 if heading_expected else 0
     return "\n".join(lines[:at] + markers + lines[at:])
@@ -118,8 +118,8 @@ def repair_one(llm: LLM, cfg: Config, finding: Finding, known: set[str]) -> FixR
             break
         new = _clean_section(str(gen.get("updated_section", "")))
         gen_conf = as_float(gen.get("confidence"), 0.5)
-        todos = [str(t) for t in (gen.get("todos") or []) if str(t).strip()] if isinstance(gen.get("todos"), list) else []
-        summary = str(gen.get("summary", "")).strip()
+        todos = [squash(t) for t in (gen.get("todos") or []) if str(t).strip()] if isinstance(gen.get("todos"), list) else []
+        summary = squash(gen.get("summary", ""))
 
         problems = check_candidate(old, new, heading_expected, known, r.max_changed_ratio)
         val_conf = 0.0
@@ -134,7 +134,7 @@ def repair_one(llm: LLM, cfg: Config, finding: Finding, known: set[str]) -> FixR
                     if not as_bool(val.get(key, True)):
                         problems.append(msg)
                 if isinstance(val.get("issues"), list):
-                    problems += [str(i) for i in val["issues"] if str(i).strip()]
+                    problems += [squash(i) for i in val["issues"] if str(i).strip()]
             except LLMError as exc:
                 problems.append(f"validation failed: {exc}")
 
