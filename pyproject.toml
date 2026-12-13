@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "docsync-ai"
-version = "0.1.0"
+version = "0.1.1"
 description = "Self-healing technical documentation: detect docs made stale by code changes, and fix them."
 readme = "README.md"
 requires-python = ">=3.11"
