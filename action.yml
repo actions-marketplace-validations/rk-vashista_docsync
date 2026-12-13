@@ -1,0 +1,92 @@
+name: "docsync"
+description: "Self-healing documentation: detect docs made stale by a code change, then auto-fix or flag them on the PR."
+author: "docsync"
+branding:
+  icon: "file-text"
+  color: "orange"
+
+inputs:
+  provider:
+    description: "LLM provider: auto, anthropic, openai, openrouter, ollama, groq, gemini, mistral, deepseek, together, or custom (any OpenAI-compatible endpoint). 'auto' picks from the API key env vars present."
+    required: false
+    default: "auto"
+  model:
+    description: "Model name for the provider. Defaults: anthropic=claude-sonnet-5-5, openai=gpt-4o, openrouter=openai/gpt-4o. Required for other providers."
+    required: false
+    default: ""
+  llm-api-key:
+    description: "API key for the provider. Alternatively set ANTHROPIC_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY / DOCSYNC_API_KEY in `env:`."
+    required: false
+    default: ""
+  base-url:
+    description: "Base URL of an OpenAI-compatible API (required for provider=custom)."
+    required: false
+    default: ""
+  confidence-threshold:
+    description: "Simple fixes with confidence at or above this value are auto-fixed in a PR; the rest are flagged for human review."
+    required: false
+    default: "0.85"
+  auto-merge:
+    description: "Merge the docs-fix PR into your feature branch automatically (never into your default branch)."
+    required: false
+    default: "false"
+  dry-run:
+    description: "Comment only: never push branches or open fix PRs."
+    required: false
+    default: "false"
+  fail-on-stale:
+    description: "Fail the job if stale docs remain that were not auto-fixed."
+    required: false
+    default: "false"
+  docs:
+    description: "Comma- or newline-separated globs of documentation files (default: all markdown)."
+    required: false
+    default: ""
+  code:
+    description: "Comma- or newline-separated globs of source files to analyse (default: .py, .ts, .tsx, .js, .jsx)."
+    required: false
+    default: ""
+  exclude:
+    description: "Extra globs to ignore, in addition to the defaults."
+    required: false
+    default: ""
+  max-sections:
+    description: "Maximum number of suspect doc sections to verify per run (cost cap)."
+    required: false
+    default: "25"
+  embeddings-provider:
+    description: "How code and docs are linked beyond name matches: lexical (local, free, default), openai, openrouter, ollama, custom, none."
+    required: false
+    default: "lexical"
+  embeddings-model:
+    description: "Embedding model when embeddings-provider is not lexical."
+    required: false
+    default: ""
+  base:
+    description: "Base ref to diff against for events other than pull_request/push (e.g. workflow_dispatch). Default: merge-base with main."
+    required: false
+    default: ""
+  config-path:
+    description: "Path to a .docsync.toml (default: auto-detected in the repository root)."
+    required: false
+    default: ""
+  github-token:
+    description: "Token used to open fix PRs and post comments."
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  stale-sections:
+    description: "Number of documentation sections found to be stale."
+  corrections-generated:
+    description: "Number of corrections generated (auto-fixes and drafts)."
+  auto-fixed:
+    description: "Number of sections fixed in the docs-fix PR."
+  flagged-sections:
+    description: "Number of stale sections that need human review."
+  fix-pr-url:
+    description: "URL of the docs-fix pull request, if one was opened."
+
+runs:
+  using: "docker"
+  image: "Dockerfile"

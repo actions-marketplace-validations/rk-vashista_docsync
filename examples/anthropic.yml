@@ -1,0 +1,19 @@
+name: Docs check
+on:
+  pull_request:
+    paths-ignore: ["**/*.md"]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  docsync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: OWNER/docsync@v1
+        with:
+          provider: anthropic
+          llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}

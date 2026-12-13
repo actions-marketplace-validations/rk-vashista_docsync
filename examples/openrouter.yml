@@ -1,0 +1,20 @@
+name: Docs check
+on:
+  pull_request:
+    paths-ignore: ["**/*.md"]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  docsync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: OWNER/docsync@v1
+        with:
+          provider: openrouter
+          model: anthropic/claude-sonnet-4.5
+          llm-api-key: ${{ secrets.OPENROUTER_API_KEY }}

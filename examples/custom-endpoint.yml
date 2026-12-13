@@ -1,0 +1,22 @@
+# Any OpenAI-compatible server: vLLM, LM Studio, LiteLLM, a self-hosted gateway, ...
+name: Docs check
+on:
+  pull_request:
+    paths-ignore: ["**/*.md"]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  docsync:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: OWNER/docsync@v1
+        with:
+          provider: custom
+          base-url: http://llm.internal:8000/v1
+          model: my-model
+          llm-api-key: ${{ secrets.LLM_GATEWAY_KEY }}
