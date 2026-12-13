@@ -1,4 +1,4 @@
-name: "docsync"
+name: "docsync-action"
 description: "Self-healing documentation: detect docs made stale by a code change, then auto-fix or flag them on the PR."
 author: "docsync"
 branding:
