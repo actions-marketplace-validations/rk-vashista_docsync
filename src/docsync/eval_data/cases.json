@@ -1,0 +1,383 @@
+{
+ "description": "Mutation cases for the bundled 'acme' fixture. Each case commits the mutation on top of the fixture and checks which doc sections docsync flags.",
+ "cases": [
+  {
+   "id": "default-timeout",
+   "description": "Default request timeout changed 30 -> 10",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "    timeout: int = 30",
+     "replace": "    timeout: int = 10"
+    },
+    {
+     "path": "acme/client.py",
+     "find": "DEFAULT_TIMEOUT = 30",
+     "replace": "DEFAULT_TIMEOUT = 10"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Configuration",
+    "docs/guide.md::Timeouts and retries"
+   ],
+   "must_include": [
+    "10"
+   ],
+   "must_exclude": [
+    "30 seconds"
+   ]
+  },
+  {
+   "id": "rename-param",
+   "description": "get_user parameter renamed user_id -> account_id",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "def get_user(self, user_id, include_profile=False)",
+     "replace": "def get_user(self, account_id, include_profile=False)"
+    },
+    {
+     "path": "acme/client.py",
+     "find": "f\"/users/{user_id}\"",
+     "replace": "f\"/users/{account_id}\""
+    }
+   ],
+   "expected_stale": [
+    "README.md::Quickstart",
+    "README.md::Users"
+   ],
+   "must_include": [
+    "account_id"
+   ],
+   "must_exclude": [
+    "user_id"
+   ]
+  },
+  {
+   "id": "default-limit",
+   "description": "list_orders default limit 50 -> 100",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "def list_orders(self, status=\"open\", limit=50)",
+     "replace": "def list_orders(self, status=\"open\", limit=100)"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Orders > Listing orders"
+   ],
+   "must_include": [
+    "100"
+   ],
+   "must_exclude": [
+    "limit=50",
+    "up to 50"
+   ]
+  },
+  {
+   "id": "default-status",
+   "description": "list_orders default status open -> all",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "def list_orders(self, status=\"open\", limit=50)",
+     "replace": "def list_orders(self, status=\"all\", limit=50)"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Orders > Listing orders"
+   ],
+   "must_exclude": [
+    "status=\"open\", limit"
+   ]
+  },
+  {
+   "id": "remove-function",
+   "description": "format_price removed",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "\n\ndef format_price(cents, currency=\"USD\"):\n    \"\"\"Format an integer number of cents as a price string.\"\"\"\n    return f\"{cents / 100:.2f} {currency}\"\n",
+     "replace": "\n"
+    }
+   ],
+   "expected_stale": [
+    "docs/guide.md::Formatting prices"
+   ]
+  },
+  {
+   "id": "rename-function",
+   "description": "cancel_order renamed to void_order",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "def cancel_order(",
+     "replace": "def void_order("
+    }
+   ],
+   "expected_stale": [
+    "README.md::Orders > Cancelling orders"
+   ],
+   "must_include": [
+    "void_order"
+   ],
+   "must_exclude": [
+    "cancel_order"
+   ]
+  },
+  {
+   "id": "add-required-param",
+   "description": "create_order now requires customer_id",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "def create_order(self, items, currency=\"USD\")",
+     "replace": "def create_order(self, customer_id, items, currency=\"USD\")"
+    },
+    {
+     "path": "acme/client.py",
+     "find": "{\"items\": items, \"currency\": currency}",
+     "replace": "{\"customer_id\": customer_id, \"items\": items, \"currency\": currency}"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Orders > Creating orders",
+    "README.md::Error handling"
+   ],
+   "checks": {
+    "README.md::Orders > Creating orders": {
+     "include": [
+      "customer_id"
+     ]
+    },
+    "README.md::Error handling": {
+     "exclude": [
+      "create_order([])"
+     ]
+    }
+   }
+  },
+  {
+   "id": "flip-default",
+   "description": "parse_response strict default True -> False",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "def parse_response(payload, strict=True)",
+     "replace": "def parse_response(payload, strict=False)"
+    }
+   ],
+   "expected_stale": [
+    "docs/guide.md::Parsing responses"
+   ],
+   "must_include": [
+    "strict=False"
+   ]
+  },
+  {
+   "id": "cli-flag-rename",
+   "description": "--workers flag renamed to --concurrency",
+   "mutations": [
+    {
+     "path": "acme/cli.py",
+     "find": "\"--workers\"",
+     "replace": "\"--concurrency\""
+    }
+   ],
+   "expected_stale": [
+    "README.md::Command line"
+   ],
+   "must_include": [
+    "--concurrency"
+   ],
+   "must_exclude": [
+    "--workers"
+   ]
+  },
+  {
+   "id": "cli-default",
+   "description": "--workers default 4 -> 8",
+   "mutations": [
+    {
+     "path": "acme/cli.py",
+     "find": "default=4",
+     "replace": "default=8"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Command line"
+   ],
+   "must_include": [
+    "8"
+   ]
+  },
+  {
+   "id": "retries-default",
+   "description": "default retries 3 -> 5",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "    retries: int = 3",
+     "replace": "    retries: int = 5"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Configuration",
+    "docs/guide.md::Timeouts and retries"
+   ],
+   "must_include": [
+    "5"
+   ]
+  },
+  {
+   "id": "behavior-raises",
+   "description": "get_user raises AcmeError instead of returning None",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "        if data is None:\n            return None\n        return data",
+     "replace": "        if data is None:\n            raise AcmeError(\"user not found\")\n        return data"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Users"
+   ],
+   "must_include": [
+    "AcmeError"
+   ]
+  },
+  {
+   "id": "rename-class",
+   "description": "AcmeError renamed to AcmeAPIError",
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "AcmeError",
+     "replace": "AcmeAPIError",
+     "all": true
+    }
+   ],
+   "expected_stale": [
+    "README.md::Error handling",
+    "docs/guide.md::Parsing responses"
+   ],
+   "must_include": [
+    "AcmeAPIError"
+   ],
+   "must_exclude": [
+    "AcmeError"
+   ]
+  },
+  {
+   "id": "endpoint-rename",
+   "description": "/health endpoint renamed to /healthz",
+   "mutations": [
+    {
+     "path": "acme/server.py",
+     "find": "@app.get(\"/health\")",
+     "replace": "@app.get(\"/healthz\")"
+    }
+   ],
+   "expected_stale": [
+    "README.md::Server"
+   ],
+   "must_include": [
+    "/healthz"
+   ]
+  },
+  {
+   "id": "neg-comment",
+   "description": "comment-only change",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "        if not items:\n",
+     "replace": "        # validate input early\n        if not items:\n"
+    }
+   ]
+  },
+  {
+   "id": "neg-whitespace",
+   "description": "whitespace-only change",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "        result = []\n",
+     "replace": "        result  =  [ ]\n"
+    }
+   ]
+  },
+  {
+   "id": "neg-docstring",
+   "description": "docstring-only change",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "\"\"\"List orders, newest first.\"\"\"",
+     "replace": "\"\"\"Return orders sorted by creation date, newest first.\"\"\""
+    }
+   ]
+  },
+  {
+   "id": "neg-private-helper",
+   "description": "internal helper changed",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "        return {\"Authorization\": f\"Bearer {self.api_key}\"}",
+     "replace": "        return {\"Authorization\": f\"Bearer {self.api_key}\", \"User-Agent\": \"acme-py\"}"
+    }
+   ]
+  },
+  {
+   "id": "neg-test-file",
+   "description": "only a test file added",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "tests/test_client.py",
+     "create": "from acme.client import Client\n\n\ndef test_client():\n    assert Client('k')\n"
+    }
+   ]
+  },
+  {
+   "id": "neg-new-function",
+   "description": "new unrelated public function",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "append": "\n\ndef slugify(text):\n    \"\"\"Make a URL slug.\"\"\"\n    return text.lower().replace(\" \", \"-\")\n"
+    }
+   ]
+  },
+  {
+   "id": "neg-refactor",
+   "description": "list_orders loop rewritten as a comprehension (same behaviour)",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "        result = []\n        for order in orders:\n            if order.get(\"status\") == status or status == \"all\":\n                result.append(order)\n        return result[:limit]",
+     "replace": "        result = [o for o in orders if o.get(\"status\") == status or status == \"all\"]\n        return result[:limit]"
+    }
+   ]
+  },
+  {
+   "id": "neg-local-rename",
+   "description": "local variable introduced in parse_response",
+   "expected_stale": [],
+   "mutations": [
+    {
+     "path": "acme/client.py",
+     "find": "    return payload.get(\"data\", payload)",
+     "replace": "    body = payload.get(\"data\", payload)\n    return body"
+    }
+   ]
+  }
+ ]
+}
