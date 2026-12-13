@@ -293,16 +293,16 @@ correctness. Run it yourself against any provider:
 docsync eval --provider openrouter --model anthropic/claude-haiku-5.5 -o eval.md
 ```
 
-Results on the bundled fixture (one run each, via OpenRouter):
+Results on the bundled fixture (v0.1.1, one run each, via OpenRouter):
 
 | | No LLM (link graph only) | `anthropic/claude-haiku-5.5` | `mistralai/mistral-small-3.2-24b-instruct` |
 |---|---|---|---|
 | Stale sections found (recall) | 19/19 (100%) | 19/19 (100%) | 19/19 (100%) |
 | Precision | 73% | **100%** | 83% |
 | Negative cases with zero false alarms | 6/8 | 8/8 | 8/8 |
-| Fix content checks passed | n/a | 18/18 | 17/18 |
-| Fixes eligible for auto-merge | n/a | 14 | 5 |
-| LLM usage | none | 72 calls, 60k in / 16k out tokens | 74 calls, 41k in / 7k out tokens |
+| Fix content checks passed | n/a | 18/18 | 18/18 |
+| Fixes eligible for auto-merge | n/a | 16 | 16 |
+| LLM usage | none | 70 calls, 60k in / 16k out tokens | 79 calls, 44k in / 6k out tokens |
 | Approx. cost of the whole run | $0 | under 2 cents | under 1 cent |
 
 How to read this:
@@ -311,13 +311,19 @@ How to read this:
   example a loop rewritten as a comprehension, or a Quickstart that calls a function whose default
   changed). Verification removes those; the cheaper model removes most but not all.
 - **It is a small, synthetic benchmark.** 22 hand-written mutations on one small Python project is
-  enough to catch regressions and compare models, not to claim real-world accuracy. Expect lower
-  numbers on large, messy docs. Test on your own repository (or fork FastAPI or Pydantic) before
-  trusting auto-fix.
-- **LLM output varies between runs.** In an earlier Haiku run one rewrite added a sentence the
-  code did not justify ("the old flag is no longer accepted"); the repair gate sent it to a draft
-  instead of auto-merging it. Run-to-run differences like this are why only simple, checked,
-  high-confidence fixes are ever applied automatically.
+  enough to catch regressions and compare models, not to claim real-world accuracy.
+- **A real-repository check.** The Action was installed on a fork of
+  [`httpx`](https://github.com/encode/httpx) and run on three pull requests with Claude Haiku 5.5.
+  Raising the default timeout from 5 to 10 seconds: all 3 stale places across 2 files were
+  auto-fixed correctly (including one that wrote the number as "five seconds"), 1 more section was
+  held for review, and 2 unrelated sections were correctly cleared. Changing the pool limits
+  (100 to 200, 20 to 40): the documented defaults were fixed correctly. A pure variable rename
+  produced no flags and no fix PR. This is three scenarios on one project, not a statistically
+  meaningful sample, but it found three real bugs that the fixture could not, all fixed in 0.1.1.
+- **LLM output varies between runs and between models.** Earlier runs produced a rewrite with an
+  unjustified added sentence (the repair gate sent it to a draft), and one model copied the
+  prompt's own delimiter tags into its answer (now stripped). Run-to-run differences like these are
+  why only simple, checked, high-confidence fixes are ever applied automatically.
 - The content checks are string-based (required and forbidden phrases per section), so they
   measure whether the fix says the right thing, not whether it reads well.
 
