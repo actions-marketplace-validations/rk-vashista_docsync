@@ -42,8 +42,10 @@ Rules:
 - Do not add new sections, marketing language, or commentary about the change. Do not write "now",
   "previously" or "changed" unless the section already uses that style.
 - Only use identifiers, flags and values that appear in the code you were shown.
-- If you cannot determine correct text from the code alone, make your best attempt and list the
-  open questions in "todos".
+- "todos" is only for genuine open questions a human must answer: a decision the code does not
+  settle, or information that is not available to you. Never use it to ask for confirmation of
+  facts the diagnosis or the code changes already establish, and never to hedge. If the fix is
+  clear, return an empty list. An unnecessary TODO blocks an otherwise safe automatic fix.
 
 Reply with ONE JSON object and nothing else:
 {"updated_section": "<the full section as markdown, heading line included>",
