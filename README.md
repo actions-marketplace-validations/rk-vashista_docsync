@@ -26,19 +26,89 @@ flags the section for a human. It runs as a **CLI** and as a **GitHub Action**, 
 
 ## Install
 
+docsync is not on PyPI yet, so install it straight from the repository. Python 3.11+ is required.
+The only hard dependency is `httpx`; there are no vendor SDKs.
+
 ```bash
-pip install docsync            # or: pipx install docsync
-pip install "docsync[embeddings]"   # optional: numpy, only needed for API embeddings
+# as a global command (recommended)
+uv tool install "git+https://github.com/OWNER/docsync"
+#   or: pipx install "git+https://github.com/OWNER/docsync"
+
+# while the repo is private, use SSH (needs your GitHub SSH key)
+uv tool install "git+ssh://git@github.com/OWNER/docsync.git"
+
+# or from a local clone
+git clone https://github.com/OWNER/docsync && cd docsync && pip install .
 ```
 
-Python 3.11+. The only hard dependency is `httpx`; there are no vendor SDKs.
+Add the `embeddings` extra (`pip install ".[embeddings]"`) only if you plan to use API embeddings.
+Check it worked with `docsync --version` and `docsync providers`.
 
-## Quick start (CLI)
+## Using it
+
+### From the command line
 
 ```bash
-export ANTHROPIC_API_KEY=...        # or OPENAI_API_KEY / OPENROUTER_API_KEY
+export OPENROUTER_API_KEY=...       # or ANTHROPIC_API_KEY / OPENAI_API_KEY (see providers below)
 cd your-repo
+git checkout my-feature-branch      # a branch with code changes
 
+docsync check --base main           # which docs did my changes make stale?
+docsync check --base main --fix     # also apply the safe fixes to your working tree
+git diff                            # review them like any other change
+```
+
+Add `--no-llm` to try it without any API key (it lists suspect sections but cannot verify them).
+
+### As a GitHub Action
+
+1. **Add your API key as a secret.** In the repo: *Settings → Secrets and variables → Actions →
+   New repository secret*. Name it `OPENROUTER_API_KEY` (or `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
+2. **Let Actions open pull requests.** *Settings → Actions → General → Workflow permissions*: choose
+   *Read and write permissions* and tick *Allow GitHub Actions to create and approve pull requests*.
+3. **Add the workflow.** Create `.github/workflows/docsync.yml` (or run
+   `docsync init --action OWNER/docsync@main` to write it):
+
+   ```yaml
+   name: Docs check
+   on:
+     pull_request:
+       paths-ignore: ["**/*.md"]
+   permissions:
+     contents: write
+     pull-requests: write
+   jobs:
+     docsync:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+           with:
+             fetch-depth: 0
+             ref: ${{ github.event.pull_request.head.sha }}
+         - uses: OWNER/docsync@main        # use @v1 once a release is tagged
+           with:
+             provider: openrouter
+             model: anthropic/claude-haiku-5.5
+             llm-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+             dry-run: "true"               # comment only; remove once you trust it
+   ```
+
+4. **Try it.** Open a pull request that changes something your docs describe (a default value, a
+   parameter name, a CLI flag). After a minute a *Doc Check Results* comment appears on the PR
+   listing each affected section with a link and the reason.
+5. **Turn on fixes.** Remove `dry-run`. On the next push docsync opens a second PR, targeting your
+   feature branch, with the corrected docs. Review it and merge it into your branch like any
+   other change; sections it was unsure about stay as drafts in the comment.
+
+**While the docsync repo is private:** the Action can only be used from your other *private* repos,
+and only after you open access in the docsync repo (*Settings → Actions → General → Access →
+Accessible from repositories owned by the user*). Reference it by branch (`@main`) until you push a
+release tag. Public repos can only use it once docsync itself is public. Details are in
+[`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+
+## CLI reference
+
+```bash
 docsync check                       # compare HEAD with the merge-base of main
 docsync check --base main --fix     # also write high-confidence fixes into your working tree
 docsync check --worktree            # include uncommitted changes
@@ -119,7 +189,7 @@ jobs:
           llm-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
-Replace `OWNER/docsync` with wherever you publish the Action. More examples are in
+Replace `OWNER/docsync` with the repository that holds docsync. More examples are in
 [`examples/`](examples).
 
 **What happens on each PR**
@@ -274,14 +344,10 @@ ruff check src tests
 docker build -t docsync .
 ```
 
-## Publishing the Action
+## Publishing
 
-1. Create a **public** repo with this tree (`action.yml` must be at the root).
-2. Push to GitHub and tag `v1.0.0`.
-3. *Releases → Draft a new release*, choose the tag, tick **Publish this Action to the GitHub
-   Marketplace**, pick a category, accept the Marketplace developer agreement.
-4. Keep a moving major tag so users can write `@v1`: `git tag -f v1 && git push -f origin v1`
-   (the bundled `release.yml` does this on every `vX.Y.Z` tag).
+Maintainer notes (making the repo public, Marketplace listing, optional PyPI) are in
+[`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
 ## License
 
