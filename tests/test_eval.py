@@ -41,3 +41,28 @@ def test_summarize_math():
     r2 = ev.CaseResult("b", "", [], ["y"], fp=1)
     s = summarize([r, r2])
     assert s["precision"] == 0.5 and s["recall"] == 1.0
+
+
+def test_per_section_checks_override_case_wide_checks():
+    from docsync.changes import ChangeSet
+    from docsync.detect import CheckResult, Finding
+    from docsync.models import DocSection
+    from docsync.repair import FixResult
+
+    def finding(title):
+        sec = DocSection(id=f"README.md::{title}", path="README.md", heading_path=[title], level=2,
+                         content="", start_line=1, end_line=1, refs=[], content_hash="")
+        return Finding(sec, [], [], "stale", 0.9)
+
+    a, b = finding("Creating"), finding("Errors")
+    res = CheckResult("x", "y", ChangeSet(), findings=[a, b], fixes=[
+        FixResult(a, "draft", "", "uses customer_id <!-- TODO(docsync): x -->"),
+        FixResult(b, "draft", "", "create_order(cust, [])"),
+    ])
+    case = {"id": "c", "expected_stale": ["README.md::Creating", "README.md::Errors"],
+            "checks": {"README.md::Creating": {"include": ["customer_id"]},
+                       "README.md::Errors": {"exclude": ["create_order([])"]}}}
+    r = ev.score_case(case, res, verified=True)
+    assert (r.tp, r.fp, r.fn, r.fix_checked, r.fix_ok) == (2, 0, 0, 2, 2)
+    case["checks"]["README.md::Errors"] = {"exclude": ["create_order(cust"]}
+    assert ev.score_case(case, res, verified=True).fix_ok == 1
